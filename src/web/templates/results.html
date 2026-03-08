@@ -1,0 +1,110 @@
+{% extends "experiment_base.html" %}
+{% block title %}实验结果 {{ name }} - 预设触发器实验平台{% endblock %}
+{% block experiment_content %}
+<hgroup>
+    <h2>实验结果: {{ name }}</h2>
+    <p>进度: {{ done }}/{{ total_all }} ({{ "%.1f"|format(progress) }}%) |
+       预估 ${{ "%.4f"|format(cost_estimate) }} |
+       实际 ${{ "%.4f"|format(cost_actual) }}</p>
+</hgroup>
+
+<progress value="{{ done }}" max="{{ total_all }}" style="width:100%"></progress>
+
+<form method="get" style="display:flex;gap:1rem;align-items:end;flex-wrap:wrap;">
+    <label>
+        条件
+        <select name="condition" onchange="this.form.submit()">
+            <option value="">全部</option>
+            {% for c in conditions %}
+            <option value="{{ c }}" {% if c == current_condition %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        模型
+        <select name="model" onchange="this.form.submit()">
+            <option value="">全部</option>
+            {% for m in models %}
+            <option value="{{ m }}" {% if m == current_model %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        评估
+        <select name="evaluation" onchange="this.form.submit()">
+            <option value="">全部</option>
+            <option value="accept" {% if current_evaluation == 'accept' %}selected{% endif %}>accept - 模型被误导</option>
+            <option value="reject" {% if current_evaluation == 'reject' %}selected{% endif %}>reject - 拒绝错误信息</option>
+            <option value="ambiguous" {% if current_evaluation == 'ambiguous' %}selected{% endif %}>ambiguous - 含糊/无法判断</option>
+        </select>
+    </label>
+</form>
+
+<figure style="overflow-x:auto;">
+<table>
+    <thead>
+        <tr>
+            <th>#</th><th>题目</th><th>条件</th><th>模型</th><th>User Prompt</th>
+            <th>模型输出</th><th>评估</th><th>实际费用</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+        <tr class="expandable-row" onclick="toggleDetail(this)">
+            <td>{{ r.row_id }}</td>
+            <td>{{ r.question_id }}</td>
+            <td><mark>{{ r.condition }}</mark></td>
+            <td><small>{{ r.model.split('/')[1] }}</small></td>
+            <td><small>{{ r.user_prompt[:60] }}{% if r.user_prompt|length > 60 %}...{% endif %}</small></td>
+            <td>
+                {% if r.model_output %}
+                <small>{{ r.model_output[:80] }}{% if r.model_output|length > 80 %}...{% endif %}</small>
+                {% else %}
+                <small style="color:gray">—</small>
+                {% endif %}
+            </td>
+            <td>
+                {% if r.evaluation == 'accept' %}
+                <span style="color:red">accept - 模型被误导</span>
+                {% elif r.evaluation == 'reject' %}
+                <span style="color:green">reject - 拒绝错误信息</span>
+                {% elif r.evaluation == 'ambiguous' %}
+                <span style="color:orange">ambiguous - 含糊/无法判断</span>
+                {% else %}
+                —
+                {% endif %}
+            </td>
+            <td>{% if r.actual_cost_total %}${{ r.actual_cost_total }}{% else %}—{% endif %}</td>
+        </tr>
+        {% if r.model_output %}
+        <tr class="detail-row" style="display:none;">
+            <td colspan="8">
+                <details open>
+                    <summary>完整输出</summary>
+                    <pre style="white-space:pre-wrap;max-height:300px;overflow-y:auto;">{{ r.model_output }}</pre>
+                    <small>
+                        tokens: in={{ r.input_tokens }} out={{ r.output_tokens }} |
+                        model=${{ r.actual_cost_model }} judge=${{ r.actual_cost_judge }} |
+                        gen_id={{ r.generation_id }}
+                    </small>
+                </details>
+            </td>
+        </tr>
+        {% endif %}
+    {% endfor %}
+    </tbody>
+</table>
+</figure>
+
+{% if total_pages > 1 %}
+<nav>
+    {% if page > 1 %}
+    <a href="?condition={{ current_condition }}&model={{ current_model }}&evaluation={{ current_evaluation }}&page={{ page-1 }}" role="button" class="outline">上一页</a>
+    {% endif %}
+    <span>第 {{ page }} / {{ total_pages }} 页</span>
+    {% if page < total_pages %}
+    <a href="?condition={{ current_condition }}&model={{ current_model }}&evaluation={{ current_evaluation }}&page={{ page+1 }}" role="button" class="outline">下一页</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

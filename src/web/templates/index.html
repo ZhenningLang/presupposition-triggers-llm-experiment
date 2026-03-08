@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}首页 - 预设触发器实验平台{% endblock %}
+{% block content %}
+<h2>预设触发器实验平台</h2>
+
+<div class="grid">
+    <article>
+        <header>题库</header>
+        <p><strong>{{ questions_count }}</strong> 道题目</p>
+        {% if questions_count > 0 %}
+        <a href="/questions" role="button">查看题库</a>
+        {% else %}
+        <p><small>运行 <code>uv run python -m src.cli generate</code></small></p>
+        {% endif %}
+    </article>
+    <article>
+        <header>实验数</header>
+        <p><strong>{{ experiments|length }}</strong> 个实验</p>
+        <a href="/experiments" role="button" class="outline">查看实验</a>
+    </article>
+    <article>
+        <header>累计费用 (全部日志)</header>
+        <p>已花费 <strong>${{ "%.4f"|format(log_cost) }}</strong></p>
+        <p><small>实验预估 ${{ "%.4f"|format(total_cost_estimate) }} ｜ 实验实际 ${{ "%.4f"|format(total_cost_actual) }}</small></p>
+    </article>
+</div>
+{% endblock %}

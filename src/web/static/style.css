@@ -1,0 +1,27 @@
+/* Custom styles */
+table {
+    font-size: 0.85rem;
+}
+mark {
+    padding: 0.1em 0.4em;
+    border-radius: 3px;
+}
+.expandable-row {
+    cursor: pointer;
+}
+.expandable-row:hover {
+    background: var(--pico-muted-border-color);
+}
+pre {
+    font-size: 0.8rem;
+    background: var(--pico-muted-color);
+    padding: 1rem;
+    border-radius: 4px;
+}
+nav a[role="button"] {
+    padding: 0.2em 0.6em;
+    font-size: 0.8rem;
+}
+progress {
+    margin-bottom: 0.5rem;
+}

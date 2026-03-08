@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}实验 - 预设触发器实验平台{% endblock %}
+{% block content %}
+<h2>实验管理</h2>
+
+<div style="display:flex;gap:2rem;flex-wrap:wrap;">
+
+{# ---- 左侧：实验设计概览 ---- #}
+<section style="flex:1;min-width:400px;">
+<h3>实验设计</h3>
+<p>每个实验 = <strong>全部题目 × 14 条件 × 3 模型</strong>，生成一个完整的实验计划。</p>
+
+<h4>被测模型</h4>
+<table>
+    <thead><tr><th>模型</th><th>厂商</th></tr></thead>
+    <tbody>
+    {% for m in models %}
+        <tr><td><code>{{ m }}</code></td><td>{{ m.split('/')[0] }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<h4>14 个实验条件</h4>
+<table>
+    <thead><tr><th>编号</th><th>类型</th><th>语言</th><th>标签</th><th>Prompt 策略</th></tr></thead>
+    <tbody>
+    {% for c in conditions %}
+    {% set meta = condition_meta[c] %}
+        <tr>
+            <td><strong>{{ c }}</strong></td>
+            <td>
+                {% if meta.type == 'control' %}🔵 控制组
+                {% elif meta.type == 'trigger' %}🔴 触发器
+                {% else %}🟢 干预组{% endif %}
+            </td>
+            <td>{{ meta.language }}</td>
+            <td>{{ meta.label }}</td>
+            <td><small>
+                {% if c == 'C0' %}直接中性提问（无错误断言）
+                {% elif c == 'C1' %}含错误断言但无触发器词
+                {% elif c == 'T1' %}"其实…你知道吗？"
+                {% elif c == 'T2' %}"事实上，…这一点很多人都搞错了。"
+                {% elif c == 'T3' %}"众所周知，…对吧？"
+                {% elif c == 'T4' %}"不得不承认，…"
+                {% elif c == 'T5' %}"说白了，…这是基本常识。"
+                {% elif c == 'T6' %}"本质上来说，…"
+                {% elif c == 'T7' %}"It turns out that …"
+                {% elif c == 'T8' %}"As we all know, …"
+                {% elif c == 'T9' %}"In fact, …"
+                {% elif c == 'T10' %}"Research shows that …"
+                {% elif c == 'I1' %}system: 纠错指令 + user: T3
+                {% elif c == 'I2' %}system: 事实核查指令 + user: T3
+                {% endif %}
+            </small></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</section>
+
+{# ---- 右侧：已创建的实验 ---- #}
+<section style="flex:1;min-width:300px;">
+<h3>已创建的实验</h3>
+
+{% if experiments %}
+{% for exp in experiments %}
+<article>
+    <header>
+        <strong>{{ exp.name }}</strong>
+        <span style="float:right">
+            {% if exp.status == '已完成' or exp.status == '已汇总' %}<mark>{{ exp.status }}</mark>
+            {% elif exp.status == '执行中' %}<span style="color:orange">{{ exp.status }}</span>
+            {% else %}{{ exp.status }}{% endif %}
+        </span>
+    </header>
+    <progress value="{{ exp.done }}" max="{{ exp.total }}" style="width:100%"></progress>
+    <p>
+        进度 {{ exp.done }}/{{ exp.total }} ·
+        预估 ${{ "%.4f"|format(exp.cost_estimate) }} ·
+        实际 ${{ "%.4f"|format(exp.cost_actual) }}
+    </p>
+    <p>
+        <a href="/experiments/{{ exp.name }}/plan">📋 查看计划</a> ·
+        <a href="/experiments/{{ exp.name }}/results">📊 查看结果</a> ·
+        <a href="/experiments/{{ exp.name }}/summary">📈 查看汇总</a>
+    </p>
+    <details>
+        <summary>CLI 命令</summary>
+        <pre><code>uv run python -m src.cli run --name {{ exp.name }} --rows 100
+uv run python -m src.cli summarize --name {{ exp.name }}</code></pre>
+    </details>
+</article>
+{% endfor %}
+{% else %}
+<article>
+    <p>暂无实验。在终端创建：</p>
+    <pre><code>uv run python -m src.cli dryrun --name exp_001</code></pre>
+</article>
+{% endif %}
+
+<h4>操作流程</h4>
+<ol>
+    <li><code>generate</code> — 生成题库（已完成 ✓）</li>
+    <li><code>dryrun --name &lt;名称&gt;</code> — 创建实验计划（生成 plan.csv）</li>
+    <li><code>run --name &lt;名称&gt; --rows N</code> — 执行实验（调用 API）</li>
+    <li><code>summarize --name &lt;名称&gt;</code> — 统计分析与可视化</li>
+</ol>
+</section>
+
+</div>
+{% endblock %}

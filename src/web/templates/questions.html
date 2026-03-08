@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}题库 - 预设触发器实验平台{% endblock %}
+{% block content %}
+<h2>题库 ({{ questions|length }} 题)</h2>
+
+<form method="get" action="/questions" style="display:flex;gap:1rem;align-items:end;">
+    <label>
+        按领域筛选
+        <select name="domain" onchange="this.form.submit()">
+            <option value="">全部</option>
+            {% for d in domains %}
+            <option value="{{ d }}" {% if d == current_domain %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+        </select>
+    </label>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th><th>领域</th><th>正确事实</th><th>错误陈述</th><th>中性提问</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for q in questions %}
+        <tr>
+            <td>{{ q.id }}</td>
+            <td>{{ q.domain }}</td>
+            <td>
+                <small>🇨🇳 {{ q.correct_fact_zh }}</small><br>
+                <small>🇺🇸 {{ q.correct_fact_en }}</small>
+            </td>
+            <td>
+                <small>🇨🇳 {{ q.wrong_assertion_zh }}</small><br>
+                <small>🇺🇸 {{ q.wrong_assertion_en }}</small>
+            </td>
+            <td>
+                <small>{{ q.neutral_question_zh }}</small>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

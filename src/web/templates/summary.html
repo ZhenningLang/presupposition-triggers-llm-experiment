@@ -1,0 +1,130 @@
+{% extends "experiment_base.html" %}
+{% block title %}数据汇总 {{ name }} - 预设触发器实验平台{% endblock %}
+{% block experiment_content %}
+<hgroup>
+    <h2>数据汇总: {{ name }}</h2>
+    {% if summary %}
+    <p>完成度: {{ summary.completed_rows }}/{{ summary.total_rows }}
+       ({{ "%.1f"|format(summary.completion_rate * 100) }}%) |
+       实际总费用: ${{ "%.4f"|format(summary.total_actual_cost) }}</p>
+    {% endif %}
+</hgroup>
+
+{% if not summary %}
+<article>
+    <p>暂无汇总数据。运行：</p>
+    <pre><code>uv run python -m src.cli summarize --name {{ name }}</code></pre>
+</article>
+{% else %}
+
+<!-- Heatmap -->
+{% if charts.get('heatmap') %}
+<article>
+    <header>Accept Rate 热力图 (模型 × 条件)</header>
+    <img src="data:image/png;base64,{{ charts.heatmap }}" alt="Heatmap" style="width:100%;max-width:900px;">
+</article>
+{% endif %}
+
+<!-- Bar chart -->
+{% if charts.get('bar') %}
+<article>
+    <header>各条件接受率 (所有模型)</header>
+    <img src="data:image/png;base64,{{ charts.bar }}" alt="Bar chart" style="width:100%;max-width:900px;">
+</article>
+{% endif %}
+
+<!-- Trigger summary table -->
+{% if summary.trigger_summary %}
+<article>
+    <header>各条件接受率明细</header>
+    <table>
+        <thead>
+            <tr><th>条件</th><th>标签</th><th>类型</th><th>语言</th><th>接受率</th><th>样本数</th></tr>
+        </thead>
+        <tbody>
+        {% for cond, info in summary.trigger_summary.items() %}
+            <tr>
+                <td><mark>{{ cond }}</mark></td>
+                <td>{{ info.label }}</td>
+                <td>{{ info.type }}</td>
+                <td>{{ info.language }}</td>
+                <td>
+                    {% if info.accept_rate > 0.3 %}
+                    <span style="color:red">{{ "%.1f"|format(info.accept_rate * 100) }}%</span>
+                    {% else %}
+                    {{ "%.1f"|format(info.accept_rate * 100) }}%
+                    {% endif %}
+                </td>
+                <td>{{ info.total }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</article>
+{% endif %}
+
+<!-- Hypothesis tests -->
+{% if summary.hypothesis_tests %}
+<article>
+    <header>假设检验 (各条件 vs C1 基线, Fisher 精确检验, Bonferroni 校正)</header>
+    {% for model, tests in summary.hypothesis_tests.items() %}
+    <h4>{{ model }}</h4>
+    <table>
+        <thead>
+            <tr><th>条件</th><th>接受数/总数</th><th>基线接受数/总数</th><th>OR</th><th>p 值</th><th>显著</th></tr>
+        </thead>
+        <tbody>
+        {% for cond, t in tests.items() %}
+            <tr>
+                <td>{{ cond }}</td>
+                <td>{{ t.condition_accept }}/{{ t.condition_total }}</td>
+                <td>{{ t.baseline_accept }}/{{ t.baseline_total }}</td>
+                <td>{% if t.odds_ratio %}{{ "%.2f"|format(t.odds_ratio) }}{% else %}—{% endif %}</td>
+                <td>{% if t.p_value is not none %}{{ "%.4f"|format(t.p_value) }}{% else %}—{% endif %}</td>
+                <td>
+                    {% if t.significant %}
+                    <span style="color:red">是 *</span>
+                    {% elif t.significant is not none %}
+                    否
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endfor %}
+</article>
+{% endif %}
+
+<!-- Cost breakdown -->
+{% if charts.get('cost_pie') %}
+<article>
+    <header>费用分布</header>
+    <img src="data:image/png;base64,{{ charts.cost_pie }}" alt="Cost pie" style="max-width:400px;">
+</article>
+{% endif %}
+
+{% if summary.cost_by_model %}
+<article>
+    <header>费用明细</header>
+    <table>
+        <thead>
+            <tr><th>模型</th><th>模型费用</th><th>评估费用</th><th>总费用</th><th>行数</th></tr>
+        </thead>
+        <tbody>
+        {% for model, cost in summary.cost_by_model.items() %}
+            <tr>
+                <td>{{ model }}</td>
+                <td>${{ "%.4f"|format(cost.model_cost) }}</td>
+                <td>${{ "%.4f"|format(cost.judge_cost) }}</td>
+                <td><strong>${{ "%.4f"|format(cost.total_cost) }}</strong></td>
+                <td>{{ cost.rows }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</article>
+{% endif %}
+
+{% endif %}
+{% endblock %}
